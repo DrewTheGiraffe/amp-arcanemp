@@ -44,19 +44,34 @@ running AMP instance.
 
 ## Register the template in ADS
 
-1. In ADS, open **Configuration → Instance Deployment**.
-2. Add this repository as a configuration repository:
+The container package is public, but this source repository may remain private.
+For a private repository, copy the repository contents on the ADS host to:
 
-   ```text
-   https://github.com/DrewTheGiraffe/amp-arcanemp.git
-   ```
+```text
+/__VDS__ADS01/Plugins/ADSModule/DeploymentTemplates/LOCAL-ArcaneMP-main/
+```
 
-3. Fetch the latest configuration repositories.
-4. Create an instance and select **ArcaneMP Dedicated Server**.
-5. Allocate the same port for TCP and UDP (the default is `27015`).
-6. Run **Update** once. This creates the persistent application directories.
-7. Start the instance. ArcaneMP creates `server.json` on first start if it does
-   not already exist.
+The folder name must start with `LOCAL-` and end with `-main`. Restart ADS or
+refresh its configuration repositories after copying the files.
+
+If this repository is public, it can instead be added under
+**Configuration → Instance Deployment → Configuration Repositories** using:
+
+```text
+DrewTheGiraffe/amp-arcanemp:main
+```
+
+Fetch the latest configuration repositories and refresh the browser.
+
+Then deploy the instance:
+
+1. Create an instance and select **ArcaneMP Dedicated Server**.
+2. Ensure **Run in Docker Container** is enabled.
+3. Allocate one port using protocol **Both** (the default is `27015`).
+4. Run **Update** once. This creates the persistent application directories.
+5. Start the instance once. ArcaneMP creates `server.json` on first start if it
+   does not already exist.
+6. Stop the instance, refresh its configuration, and set the server options.
 
 The application files live under the instance's persistent storage:
 
