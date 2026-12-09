@@ -1,0 +1,120 @@
+name: Build AMP ArcaneMP image
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: ArcaneMP release version (for example, 1.17.4)
+        required: true
+        type: string
+  workflow_call:
+    inputs:
+      version:
+        description: ArcaneMP release version
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: arcanemp-image-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Validate upstream version
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid ArcaneMP version: $VERSION" >&2
+            exit 1
+          fi
+          docker buildx imagetools inspect "ghcr.io/arcane-mp/arcanemp-server:$VERSION" >/dev/null
+
+      - name: Compute image name
+        id: image
+        shell: bash
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/amp-arcanemp" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build local smoke-test image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          push: false
+          build-args: |
+            ARCANEMP_VERSION=${{ inputs.version }}
+          tags: amp-arcanemp:smoke
+          cache-from: type=gha
+
+      - name: Smoke-test server startup and persistent paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --entrypoint /bin/bash amp-arcanemp:smoke -lc '
+            set -euo pipefail
+            groupadd -g 10001 amp
+            useradd -u 10001 -g amp -d /home/amp -M amp
+            export AMPUSERID=10001 AMPGROUPID=10001
+            . /ampstart.d/50-arcanemp.sh
+            cd /AMP/arcanemp
+            set +e
+            timeout --signal=TERM 20s \
+              gosu amp:amp /usr/local/bin/arcanemp-amp-launcher \
+                --host 127.0.0.1 --port 27099 \
+              2>&1 | tee /tmp/arcanemp-smoke.log
+            rc=${PIPESTATUS[0]}
+            set -e
+            test -f server.json
+            test -d resources
+            test -d logs
+            test -d data
+            test -d .packages
+            test -L crashpad_handler
+            test "$(readlink /opt/arcanemp/resources)" = /AMP/arcanemp/resources
+            test "$(readlink /opt/arcanemp/.packages)" = /AMP/arcanemp/.packages
+            ! grep -q "Permission denied" /tmp/arcanemp-smoke.log
+            grep -q "Server successfully started" /tmp/arcanemp-smoke.log
+            test "$rc" -eq 0 -o "$rc" -eq 124 -o "$rc" -eq 143
+          '
+
+      - name: Build and publish
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          build-args: |
+            ARCANEMP_VERSION=${{ inputs.version }}
+          tags: |
+            ${{ steps.image.outputs.name }}:${{ inputs.version }}
+            ${{ steps.image.outputs.name }}:candidate
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ inputs.version }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: mode=max
+          sbom: true

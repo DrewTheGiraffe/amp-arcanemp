@@ -1,0 +1,10 @@
+.git
+.github
+README.md
+LICENSE
+GenericModule.kvp
+arcanempconfig.json
+arcanempmetaconfig.json
+arcanempports.json
+arcanempupdates.json
+manifest.json

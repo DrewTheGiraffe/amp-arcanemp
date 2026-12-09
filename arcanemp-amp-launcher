@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+# AMP starts this wrapper with the application working directory set to the
+# persistent instance directory (normally /AMP/arcanemp).
+mkdir -p resources logs data .packages
+ln -sfn /opt/arcanemp/crashpad_handler crashpad_handler
+
+export LD_LIBRARY_PATH="/opt/arcanemp${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+exec /opt/arcanemp/ArcaneMPServer "$@"

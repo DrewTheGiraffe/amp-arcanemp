@@ -1,0 +1,37 @@
+[
+  {
+    "UpdateStageName": "Create server directory",
+    "UpdateSourcePlatform": "Linux",
+    "UpdateSource": "CreateDirectory",
+    "UpdateSourceArgs": "./arcanemp",
+    "SkipOnFailure": false
+  },
+  {
+    "UpdateStageName": "Create resources directory",
+    "UpdateSourcePlatform": "Linux",
+    "UpdateSource": "CreateDirectory",
+    "UpdateSourceArgs": "./arcanemp/resources",
+    "SkipOnFailure": false
+  },
+  {
+    "UpdateStageName": "Create logs directory",
+    "UpdateSourcePlatform": "Linux",
+    "UpdateSource": "CreateDirectory",
+    "UpdateSourceArgs": "./arcanemp/logs",
+    "SkipOnFailure": false
+  },
+  {
+    "UpdateStageName": "Create data directory",
+    "UpdateSourcePlatform": "Linux",
+    "UpdateSource": "CreateDirectory",
+    "UpdateSourceArgs": "./arcanemp/data",
+    "SkipOnFailure": false
+  },
+  {
+    "UpdateStageName": "Create package cache directory",
+    "UpdateSourcePlatform": "Linux",
+    "UpdateSource": "CreateDirectory",
+    "UpdateSourceArgs": "./arcanemp/.packages",
+    "SkipOnFailure": false
+  }
+]
